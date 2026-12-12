@@ -50,7 +50,7 @@ export function Dashboard({
             Ôn thi Cuối kì DSA chuẩn giáo trình IU — Hiểu bản chất, Code chắc tay, Tránh bẫy đề thi
           </h1>
           <p className="text-sm sm:text-base text-indigo-100 leading-relaxed">
-            Tổng hợp trọn bộ 10 tuần Slide bài giảng thầy Trần Thanh Tùng, 8 bài Lab, Maze BFS và đề thi thật 2023–2024. Chạy &amp; bắt lỗi logic Java ngay trên trình duyệt — chia sẻ link GitHub Pages là cả nhóm cùng ôn được ngay.
+            Hệ thống hóa đầy đủ lý thuyết trọng tâm, mô phỏng thuật toán từng bước, luyện code Java bắt lỗi logic trực tiếp trên trình duyệt và phòng thi thử bám sát cấu trúc môn học.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <button
