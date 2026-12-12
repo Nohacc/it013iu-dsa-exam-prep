@@ -208,16 +208,16 @@ export function Dashboard({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-amber-300/80 dark:border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/25 p-5 space-y-2">
-            <h3 className="text-sm font-extrabold text-amber-950 dark:text-amber-200 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              <span>Lưu ý phòng thi IT013IU (Open-book chép tay)</span>
+          <div className="rounded-2xl border border-indigo-200/80 dark:border-indigo-500/35 bg-indigo-50/70 dark:bg-indigo-950/25 p-5 space-y-2.5">
+            <h3 className="text-sm font-extrabold text-indigo-950 dark:text-indigo-200 flex items-center gap-2">
+              <GraduationCap className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <span>Gợi ý lộ trình ôn tập hiệu quả</span>
             </h3>
-            <ul className="text-xs text-amber-900 dark:text-amber-100/90 space-y-1.5 leading-relaxed">
-              <li>• <strong>Quy ước chia trên đề giấy:</strong> làm tròn LÊN (`7/2 = 4`), đọc kỹ bìa đề!</li>
-              <li>• <strong>BST trùng khóa (Final 2024):</strong> Slide thầy Tùng quy ước <code>Right &gt;= Parent</code>.</li>
-              <li>• <strong>Xóa Root BST:</strong> Tìm In-order Successor và NHỚ kéo con phải của Successor lên!</li>
-              <li>• <strong>Hash Table Rehash:</strong> Tính lại <code>key % newSize</code> cho từng khóa, không copy vị trí cũ.</li>
+            <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
+              <li>• <strong>Bước 1 — Nắm bản chất:</strong> Đọc Lý thuyết &amp; bảng Big-O từng tuần, chú ý các trường hợp biên (Edge Cases).</li>
+              <li>• <strong>Bước 2 — Nhìn thuật toán chạy:</strong> Dùng <strong>Mô phỏng</strong> (BST, Hash, Sorting, Graph) để thấy trực quan từng bước thay đổi.</li>
+              <li>• <strong>Bước 3 — Tự tay code lại:</strong> Luyện bài từ Dễ → Khó và làm lại các bài <strong>Lab</strong>; đọc chẩn đoán lỗi logic để tự sửa trước khi mở đáp án.</li>
+              <li>• <strong>Bước 4 — Tự kiểm tra:</strong> Làm <strong>Quiz theo chương</strong> rồi thử sức ở <strong>Phòng Thi Thử 100đ</strong> để rèn phản xạ.</li>
             </ul>
           </div>
         </div>
