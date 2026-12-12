@@ -407,6 +407,11 @@ function transpileJavaToJS(javaCode: string): string {
   src = src.replace(/\bnew\s+(?:Node|ListNode|DNode)\b/g, 'new JavaNode');
 
   // Replace array initializers: new int[]{1,2,3} -> [1,2,3]
+  // Replace shorthand array initializers: int[] dr = {-1, 1, 0, 0}; -> let dr = [-1, 1, 0, 0];
+  src = src.replace(
+    /\b(?:final\s+)?(?:int|long|double|float|boolean|char|String)\s*\[\s*\]\s+([a-zA-Z_]\w*)\s*=\s*\{([^}]*)\}/g,
+    'let $1 = [$2]'
+  );
   src = src.replace(/\bnew\s+(?:int|long|double|boolean|char|String)\s*\[\s*\]\s*\{([^}]*)\}/g, '[$1]');
   // Replace 2D arrays: new int[r][c]
   src = src.replace(

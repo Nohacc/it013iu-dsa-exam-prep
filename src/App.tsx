@@ -154,6 +154,10 @@ export default function App() {
             onToggleComplete={toggleTheoryComplete}
             onOpenVisualizer={handleOpenVisualizer}
             onOpenPracticeForTopic={handleOpenPracticeForTopic}
+            onOpenExam={() => {
+              setSection('exam');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             initialTopicId={selectedTheoryTopic}
           />
         )}

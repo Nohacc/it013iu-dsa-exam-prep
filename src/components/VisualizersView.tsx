@@ -18,6 +18,98 @@ interface VisualizersViewProps {
   initialTab?: VisualizerTab;
 }
 
+const SPEED_OPTIONS = [
+  { label: 'Chậm', ms: 1000 },
+  { label: 'Vừa', ms: 600 },
+  { label: 'Nhanh', ms: 280 },
+];
+
+function PlaybackBar({
+  stepIdx,
+  maxStep,
+  playing,
+  speedMs,
+  onReset,
+  onPrev,
+  onTogglePlay,
+  onNext,
+  onEnd,
+  onSpeedChange,
+}: {
+  stepIdx: number;
+  maxStep: number;
+  playing: boolean;
+  speedMs: number;
+  onReset: () => void;
+  onPrev: () => void;
+  onTogglePlay: () => void;
+  onNext: () => void;
+  onEnd: () => void;
+  onSpeedChange: (ms: number) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          onClick={onReset}
+          className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          title="Về bước đầu (0)"
+        >
+          <RotateCcw className="w-4 h-4" />
+        </button>
+        <button
+          onClick={onPrev}
+          className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          title="Bước trước"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <button
+          onClick={onTogglePlay}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+        >
+          {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+          <span>{playing ? 'Tạm dừng' : stepIdx >= maxStep ? 'Chạy lại từ đầu' : 'Chạy từ đầu → cuối'}</span>
+        </button>
+        <button
+          onClick={onNext}
+          className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          title="Bước tiếp theo"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+        <button
+          onClick={onEnd}
+          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          Tới cuối
+        </button>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-0.5 text-[11px]">
+          {SPEED_OPTIONS.map((sp) => (
+            <button
+              key={sp.ms}
+              onClick={() => onSpeedChange(sp.ms)}
+              className={`px-2 py-1 rounded-md font-semibold cursor-pointer ${
+                speedMs === sp.ms
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+              }`}
+            >
+              {sp.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">
+          Bước {stepIdx} / {maxStep}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /* ============================================================
    1. BST VISUALIZER
    ============================================================ */
@@ -81,10 +173,8 @@ function deleteNodeBST(root: BSTNode | null, key: number): { root: BSTNode | nul
     root.right = res.root;
     return { root, successorVal: res.successorVal };
   }
-  // Found node
   if (!root.left) return { root: root.right };
   if (!root.right) return { root: root.left };
-  // 2 children -> In-order successor (smallest in right subtree)
   let succParent = root;
   let succ = root.right;
   while (succ.left) {
@@ -191,6 +281,7 @@ function BSTVisualizer() {
   const [stepIdx, setStepIdx] = useState(0);
   const [deleteRootMode, setDeleteRootMode] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [speedMs, setSpeedMs] = useState(600);
 
   const values = useMemo(
     () =>
@@ -232,39 +323,40 @@ function BSTVisualizer() {
       out.push({
         tree: delRes.root,
         highlightIds: delRes.root ? [delRes.root.id] : [],
-        note: delRes.successorVal !== undefined
-          ? `Xóa Root (${oldRootVal}): Có 2 con → Tìm In-order Successor (nhỏ nhất cây con phải) = ${delRes.successorVal}, đưa lên thay Root và xóa ${delRes.successorVal} ở nhánh phải!`
-          : `Xóa Root (${oldRootVal}): Có 0 hoặc 1 con → Kéo nhánh con còn lại lên làm Root mới.`,
+        note:
+          delRes.successorVal !== undefined
+            ? `Xóa Root (${oldRootVal}): Có 2 con → Tìm In-order Successor (nhỏ nhất cây con phải) = ${delRes.successorVal}, đưa lên thay Root và xóa ${delRes.successorVal} ở nhánh phải!`
+            : `Xóa Root (${oldRootVal}): Có 0 hoặc 1 con → Kéo nhánh con còn lại lên làm Root mới.`,
       });
     }
     return out;
   }, [values, dupRule, deleteRootMode]);
 
-  const safeStep = Math.min(stepIdx, steps.length - 1);
+  const maxStep = steps.length - 1;
+  const safeStep = Math.min(stepIdx, maxStep);
   const current = steps[safeStep];
   const layout = useMemo(() => layoutBST(current.tree), [current.tree]);
   const trav = useMemo(() => getTraversals(current.tree), [current.tree]);
 
   useEffect(() => {
     if (!playing) return;
-    if (safeStep >= steps.length - 1) {
+    if (safeStep >= maxStep) {
       setPlaying(false);
       return;
     }
-    const t = setTimeout(() => setStepIdx((s) => Math.min(s + 1, steps.length - 1)), 650);
+    const t = setTimeout(() => setStepIdx((s) => Math.min(s + 1, maxStep)), speedMs);
     return () => clearTimeout(t);
-  }, [playing, safeStep, steps.length]);
+  }, [playing, safeStep, maxStep, speedMs]);
 
   const applyPreset = (nums: string, delRoot = false) => {
     setPlaying(false);
     setInputText(nums);
     setDeleteRootMode(delRoot);
-    setStepIdx(999);
+    setStepIdx(0);
   };
 
   return (
     <div className="space-y-4">
-      {/* Controls */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2">
@@ -299,7 +391,7 @@ function BSTVisualizer() {
               onChange={(e) => setDupRule(e.target.value as 'right' | 'ignore')}
               className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100"
             >
-              <option value="right">Right &gt;= Parent (Slide thầy Tùng / Đề 2024)</option>
+              <option value="right">Right &gt;= Parent (Slide &amp; Đề 2024)</option>
               <option value="ignore">Bỏ qua duplicate (Lab 7)</option>
             </select>
           </div>
@@ -331,84 +423,50 @@ function BSTVisualizer() {
             }`}
           >
             <Trash2 className="w-4 h-4" />
-            <span>{deleteRootMode ? 'Đang bật: Xóa Root (Câu 1b)' : 'Thử Xóa Root (Câu 1b)'}</span>
+            <span>{deleteRootMode ? 'Đang bật: Xóa Root (Câu 1b)' : 'Thêm bước Xóa Root (Câu 1b)'}</span>
           </button>
         </div>
 
-        {/* Step playback */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => {
-                setPlaying(false);
-                setStepIdx(0);
-              }}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              title="Reset"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => {
-                setPlaying(false);
-                setStepIdx((s) => Math.max(0, s - 1));
-              }}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => {
-                if (safeStep >= steps.length - 1) setStepIdx(0);
-                setPlaying((p) => !p);
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
-            >
-              {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              <span>{playing ? 'Tạm dừng' : 'Chạy từng bước'}</span>
-            </button>
-            <button
-              onClick={() => {
-                setPlaying(false);
-                setStepIdx((s) => Math.min(steps.length - 1, s + 1));
-              }}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => {
-                setPlaying(false);
-                setStepIdx(steps.length - 1);
-              }}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              Tới cuối
-            </button>
-          </div>
-          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-            Bước {safeStep} / {steps.length - 1}
-          </span>
-        </div>
+        <PlaybackBar
+          stepIdx={safeStep}
+          maxStep={maxStep}
+          playing={playing}
+          speedMs={speedMs}
+          onReset={() => {
+            setPlaying(false);
+            setStepIdx(0);
+          }}
+          onPrev={() => {
+            setPlaying(false);
+            setStepIdx((s) => Math.max(0, s - 1));
+          }}
+          onTogglePlay={() => {
+            if (!playing && safeStep >= maxStep) setStepIdx(0);
+            setPlaying((p) => !p);
+          }}
+          onNext={() => {
+            setPlaying(false);
+            setStepIdx((s) => Math.min(maxStep, s + 1));
+          }}
+          onEnd={() => {
+            setPlaying(false);
+            setStepIdx(maxStep);
+          }}
+          onSpeedChange={setSpeedMs}
+        />
       </div>
 
-      {/* Step explanation banner */}
       <div className="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-500/30 px-4 py-2.5 text-sm text-indigo-950 dark:text-indigo-100 font-medium">
         {current.note}
       </div>
 
-      {/* SVG Canvas */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 overflow-x-auto">
         {layout.nodes.length === 0 ? (
           <div className="h-56 flex items-center justify-center text-slate-400 text-sm">
-            Cây đang rỗng. Bấm &quot;Chạy từng bước&quot; hoặc &quot;Tới cuối&quot; để dựng cây BST.
+            Cây đang rỗng. Bấm &quot;Chạy từ đầu → cuối&quot; để xem cây BST hình thành từng node!
           </div>
         ) : (
-          <svg
-            width={layout.width}
-            height={layout.height}
-            className="mx-auto block"
-          >
+          <svg width={layout.width} height={layout.height} className="mx-auto block">
             {layout.nodes.map(
               (n) =>
                 n.parentX !== undefined &&
@@ -459,13 +517,15 @@ function BSTVisualizer() {
         )}
       </div>
 
-      {/* Live Traversal Results */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {[
           { label: 'In-order (L - Root - R) — Luôn tăng dần', vals: trav.ino },
           { label: 'Pre-order (Root - L - R)', vals: trav.pre },
           { label: 'Post-order (L - R - Root)', vals: trav.post },
-          { label: `Level-order (BFS) | Height (cạnh) = ${trav.heightEdges}, Số node = ${trav.count}`, vals: trav.bfs },
+          {
+            label: `Level-order (BFS) | Height (cạnh) = ${trav.heightEdges}, Số node = ${trav.count}`,
+            vals: trav.bfs,
+          },
         ].map((row, idx) => (
           <div
             key={idx}
@@ -485,9 +545,25 @@ function BSTVisualizer() {
 }
 
 /* ============================================================
-   2. HASH TABLE VISUALIZER
+   2. HASH TABLE VISUALIZER (WITH STEP-BY-STEP AUTO-PLAY!)
    ============================================================ */
 type HashStrategy = 'linear' | 'quadratic' | 'double' | 'chaining';
+
+interface HashSlot {
+  state: 'EMPTY' | 'OCCUPIED' | 'DELETED';
+  key: number | null;
+  homeIdx?: number;
+}
+
+interface HashStep {
+  slots?: HashSlot[];
+  buckets?: number[][];
+  probedIndices: number[];
+  placedIdx: number | null;
+  collisionsSoFar: number;
+  activeCount: number;
+  note: string;
+}
 
 function HashTableVisualizer() {
   const [keysText, setKeysText] = useState(
@@ -498,6 +574,9 @@ function HashTableVisualizer() {
   const [doubleConst, setDoubleConst] = useState(7);
   const [deletedKeys, setDeletedKeys] = useState<number[]>([]);
   const [searchKey, setSearchKey] = useState('');
+  const [stepIdx, setStepIdx] = useState(999);
+  const [playing, setPlaying] = useState(false);
+  const [speedMs, setSpeedMs] = useState(600);
 
   const keys = useMemo(
     () =>
@@ -511,40 +590,58 @@ function HashTableVisualizer() {
 
   const sim = useMemo(() => {
     const M = Math.max(5, Math.min(53, tableSize));
+    const c = Math.max(2, Math.min(doubleConst, M - 1));
+    const logs: string[] = [];
+
     if (strategy === 'chaining') {
       const buckets: number[][] = Array.from({ length: M }, () => []);
       let collisions = 0;
-      const logs: string[] = [];
+      const steps: HashStep[] = [
+        {
+          buckets: buckets.map((b) => [...b]),
+          probedIndices: [],
+          placedIdx: null,
+          collisionsSoFar: 0,
+          activeCount: 0,
+          note: `Bảng băm Separate Chaining kích thước M = ${M} ban đầu rỗng.`,
+        },
+      ];
       for (const k of keys) {
         const idx = ((k % M) + M) % M;
-        if (buckets[idx].length > 0) collisions++;
+        const hadCollision = buckets[idx].length > 0;
+        if (hadCollision) collisions++;
         buckets[idx].push(k);
-        logs.push(`Insert ${k}: h(${k}) = ${k} % ${M} = ${idx}`);
+        const msg = `Insert ${k}: h(${k}) = ${k} % ${M} = ${idx}${hadCollision ? ' (đụng độ → nối vào Linked List!)' : ' (ô trống)'}`;
+        logs.push(msg);
+        steps.push({
+          buckets: buckets.map((b) => [...b]),
+          probedIndices: [idx],
+          placedIdx: idx,
+          collisionsSoFar: collisions,
+          activeCount: buckets.reduce((a, b) => a + b.length, 0),
+          note: msg,
+        });
       }
-      for (const dk of deletedKeys) {
-        const idx = ((dk % M) + M) % M;
-        buckets[idx] = buckets[idx].filter((v) => v !== dk);
-      }
-      return {
-        mode: 'chaining' as const,
-        M,
-        buckets,
-        collisions,
-        activeCount: buckets.reduce((a, b) => a + b.length, 0),
-        logs,
-      };
+      return { mode: 'chaining' as const, M, c, steps, logs };
     }
 
-    const slots: { state: 'EMPTY' | 'OCCUPIED' | 'DELETED'; key: number | null; homeIdx?: number }[] =
-      Array.from({ length: M }, () => ({ state: 'EMPTY', key: null }));
+    const slots: HashSlot[] = Array.from({ length: M }, () => ({ state: 'EMPTY', key: null }));
     let collisions = 0;
-    const logs: string[] = [];
-    const c = Math.max(2, Math.min(doubleConst, M - 1));
+    const steps: HashStep[] = [
+      {
+        slots: slots.map((s) => ({ ...s })),
+        probedIndices: [],
+        placedIdx: null,
+        collisionsSoFar: 0,
+        activeCount: 0,
+        note: `Bảng băm kích thước M = ${M} (${strategy}) ban đầu hoàn toàn EMPTY.`,
+      },
+    ];
 
     for (const k of keys) {
       const home = ((k % M) + M) % M;
       const step2 = c - (((k % c) + c) % c);
-      let placed = false;
+      let placedAt: number | null = null;
       const probes: number[] = [];
       for (let i = 0; i < M; i++) {
         const idx =
@@ -557,38 +654,67 @@ function HashTableVisualizer() {
         if (slots[idx].state === 'EMPTY' || slots[idx].state === 'DELETED') {
           slots[idx] = { state: 'OCCUPIED', key: k, homeIdx: home };
           if (i > 0) collisions += i;
-          logs.push(
-            `Insert ${k}: home=${home}${
-              strategy === 'double' ? `, step=${step2}` : ''
-            } → probes [${probes.join(' → ')}] → đặt tại ô ${idx}`
-          );
-          placed = true;
+          placedAt = idx;
           break;
         }
       }
-      if (!placed) logs.push(`Insert ${k}: Bảng đầy hoặc không tìm được ô trống!`);
+      const msg =
+        placedAt !== null
+          ? `Insert ${k}: home=${home}${strategy === 'double' ? `, step=${step2}` : ''} → dò [${probes.join(' → ')}] → đặt tại ô [${placedAt}]`
+          : `Insert ${k}: Bảng đầy hoặc không tìm được ô trống!`;
+      logs.push(msg);
+      steps.push({
+        slots: slots.map((s) => ({ ...s })),
+        probedIndices: probes,
+        placedIdx: placedAt,
+        collisionsSoFar: collisions,
+        activeCount: slots.filter((s) => s.state === 'OCCUPIED').length,
+        note: msg,
+      });
     }
 
-    // Apply tombstones for deleted keys
-    for (const dk of deletedKeys) {
-      for (let i = 0; i < M; i++) {
-        if (slots[i].state === 'OCCUPIED' && slots[i].key === dk) {
-          slots[i] = { state: 'DELETED', key: dk };
-          break;
+    // Apply tombstones on the final step when user clicks cells
+    if (deletedKeys.length > 0) {
+      const lastSlots = steps[steps.length - 1].slots!.map((s) => ({ ...s }));
+      for (const dk of deletedKeys) {
+        for (let i = 0; i < M; i++) {
+          if (lastSlots[i].state === 'OCCUPIED' && lastSlots[i].key === dk) {
+            lastSlots[i] = { state: 'DELETED', key: dk };
+            break;
+          }
         }
       }
+      steps[steps.length - 1] = {
+        ...steps[steps.length - 1],
+        slots: lastSlots,
+        activeCount: lastSlots.filter((s) => s.state === 'OCCUPIED').length,
+        note: `Đã đánh dấu Tombstone (DELETED) cho các khóa: [${deletedKeys.join(', ')}]. Thử Search khóa phía sau để thấy chuỗi dò không bị đứt!`,
+      };
     }
 
-    const activeCount = slots.filter((s) => s.state === 'OCCUPIED').length;
-    return { mode: 'open' as const, M, slots, collisions, activeCount, logs, c };
+    return { mode: 'open' as const, M, c, steps, logs };
   }, [keys, tableSize, strategy, doubleConst, deletedKeys]);
+
+  const maxStep = sim.steps.length - 1;
+  const safeStep = Math.min(stepIdx, maxStep);
+  const current = sim.steps[safeStep];
+
+  useEffect(() => {
+    if (!playing) return;
+    if (safeStep >= maxStep) {
+      setPlaying(false);
+      return;
+    }
+    const t = setTimeout(() => setStepIdx((s) => Math.min(s + 1, maxStep)), speedMs);
+    return () => clearTimeout(t);
+  }, [playing, safeStep, maxStep, speedMs]);
 
   const searchTrace = useMemo(() => {
     const q = Number(searchKey.trim());
-    if (!searchKey.trim() || Number.isNaN(q) || sim.mode === 'chaining') return null;
+    if (!searchKey.trim() || Number.isNaN(q) || sim.mode === 'chaining' || !current.slots) return null;
     const M = sim.M;
     const home = ((q % M) + M) % M;
-    const step2 = (sim.c || 5) - (((q % (sim.c || 5)) + (sim.c || 5)) % (sim.c || 5));
+    const step2 = sim.c - (((q % sim.c) + sim.c) % sim.c);
     const visited: number[] = [];
     for (let i = 0; i < M; i++) {
       const idx =
@@ -598,16 +724,24 @@ function HashTableVisualizer() {
           ? (home + i * i) % M
           : (home + i * step2) % M;
       visited.push(idx);
-      const cell = sim.slots[idx];
+      const cell = current.slots[idx];
       if (cell.state === 'EMPTY') {
-        return { foundAt: -1, visited, note: `Gặp ô ${idx} EMPTY → dừng sau ${visited.length} probe: KHÔNG TÌM THẤY ${q}.` };
+        return {
+          foundAt: -1,
+          visited,
+          note: `Gặp ô [${idx}] EMPTY → dừng sau ${visited.length} probe: KHÔNG TÌM THẤY ${q}.`,
+        };
       }
       if (cell.state === 'OCCUPIED' && cell.key === q) {
-        return { foundAt: idx, visited, note: `Tìm thấy ${q} tại ô ${idx} sau ${visited.length} probe (${visited.join(' → ')}).` };
+        return {
+          foundAt: idx,
+          visited,
+          note: `Tìm thấy ${q} tại ô [${idx}] sau ${visited.length} probe (${visited.join(' → ')}).`,
+        };
       }
     }
     return { foundAt: -1, visited, note: `Đã quét hết ${M} ô → KHÔNG TÌM THẤY ${q}.` };
-  }, [searchKey, sim, strategy]);
+  }, [searchKey, sim, strategy, current.slots]);
 
   return (
     <div className="space-y-4">
@@ -619,6 +753,8 @@ function HashTableVisualizer() {
               setTableSize(29);
               setStrategy('linear');
               setDeletedKeys([]);
+              setStepIdx(0);
+              setPlaying(false);
             }}
             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 cursor-pointer"
           >
@@ -630,6 +766,8 @@ function HashTableVisualizer() {
               setTableSize(43);
               setStrategy('linear');
               setDeletedKeys([]);
+              setStepIdx(0);
+              setPlaying(false);
             }}
             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 cursor-pointer"
           >
@@ -641,6 +779,8 @@ function HashTableVisualizer() {
               setTableSize(11);
               setStrategy('linear');
               setDeletedKeys([]);
+              setStepIdx(0);
+              setPlaying(false);
             }}
             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 cursor-pointer"
           >
@@ -658,6 +798,8 @@ function HashTableVisualizer() {
               onChange={(e) => {
                 setKeysText(e.target.value);
                 setDeletedKeys([]);
+                setStepIdx(0);
+                setPlaying(false);
               }}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-xs text-slate-900 dark:text-slate-100"
             />
@@ -671,7 +813,11 @@ function HashTableVisualizer() {
               min={5}
               max={53}
               value={tableSize}
-              onChange={(e) => setTableSize(Number(e.target.value) || 11)}
+              onChange={(e) => {
+                setTableSize(Number(e.target.value) || 11);
+                setStepIdx(0);
+                setPlaying(false);
+              }}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-xs text-slate-900 dark:text-slate-100"
             />
           </div>
@@ -681,7 +827,11 @@ function HashTableVisualizer() {
             </label>
             <select
               value={strategy}
-              onChange={(e) => setStrategy(e.target.value as HashStrategy)}
+              onChange={(e) => {
+                setStrategy(e.target.value as HashStrategy);
+                setStepIdx(0);
+                setPlaying(false);
+              }}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100"
             >
               <option value="linear">Linear Probing: (h + i) % M</option>
@@ -692,16 +842,51 @@ function HashTableVisualizer() {
           </div>
         </div>
 
+        <PlaybackBar
+          stepIdx={safeStep}
+          maxStep={maxStep}
+          playing={playing}
+          speedMs={speedMs}
+          onReset={() => {
+            setPlaying(false);
+            setStepIdx(0);
+          }}
+          onPrev={() => {
+            setPlaying(false);
+            setStepIdx((s) => Math.max(0, s - 1));
+          }}
+          onTogglePlay={() => {
+            if (!playing && safeStep >= maxStep) setStepIdx(0);
+            setPlaying((p) => !p);
+          }}
+          onNext={() => {
+            setPlaying(false);
+            setStepIdx((s) => Math.min(maxStep, s + 1));
+          }}
+          onEnd={() => {
+            setPlaying(false);
+            setStepIdx(maxStep);
+          }}
+          onSpeedChange={setSpeedMs}
+        />
+
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-semibold text-slate-700 dark:text-slate-200">
-              Load Factor α = {sim.activeCount}/{sim.M} ={' '}
-              <span className={sim.activeCount / sim.M > 0.75 ? 'text-rose-600 font-bold' : 'text-emerald-600 font-bold'}>
-                {(sim.activeCount / sim.M).toFixed(2)}
+              Load Factor α = {current.activeCount}/{sim.M} ={' '}
+              <span
+                className={
+                  current.activeCount / sim.M > 0.75
+                    ? 'text-rose-600 font-bold'
+                    : 'text-emerald-600 font-bold'
+                }
+              >
+                {(current.activeCount / sim.M).toFixed(2)}
               </span>
             </span>
             <span className="text-slate-500 dark:text-slate-400">
-              Tổng số bước đụng độ (extra probes): <strong className="text-amber-600 dark:text-amber-400">{sim.collisions}</strong>
+              Số bước đụng độ đến hiện tại:{' '}
+              <strong className="text-amber-600 dark:text-amber-400">{current.collisionsSoFar}</strong>
             </span>
             {strategy === 'double' && (
               <label className="inline-flex items-center gap-1.5">
@@ -740,6 +925,11 @@ function HashTableVisualizer() {
         </div>
       </div>
 
+      {/* Step Note Banner */}
+      <div className="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-500/30 px-4 py-2.5 text-sm text-indigo-950 dark:text-indigo-100 font-medium">
+        {current.note}
+      </div>
+
       {searchTrace && (
         <div
           className={`rounded-xl px-4 py-2.5 text-xs font-medium border ${
@@ -755,31 +945,34 @@ function HashTableVisualizer() {
       {/* Grid visualization */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-          Mẹo: Bấm vào bất kỳ ô <strong>OCCUPIED</strong> nào để thử xóa (đánh dấu <strong>DELETED / Tombstone</strong>), sau đó nhập key phía sau vào ô Search để thấy tại sao Search KHÔNG được dừng tại DELETED!
+          Ô <span className="text-emerald-600 font-bold">xanh lá</span> là vị trí vừa chèn, ô{' '}
+          <span className="text-amber-600 font-bold">vàng</span> là các ô bị đụng độ vừa dò qua. Khi ở bước cuối, bấm vào ô OCCUPIED để thử đánh dấu <strong>DELETED (Tombstone)</strong>!
         </p>
 
-        {sim.mode === 'open' ? (
+        {sim.mode === 'open' && current.slots ? (
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2">
-            {sim.slots.map((slot, i) => {
-              const isProbed = searchTrace?.visited.includes(i);
-              const isFound = searchTrace?.foundAt === i;
+            {current.slots.map((slot, i) => {
+              const isSearchFound = searchTrace?.foundAt === i;
+              const isSearchProbed = searchTrace?.visited.includes(i);
+              const isJustPlaced = !searchTrace && current.placedIdx === i;
+              const isJustProbed = !searchTrace && current.probedIndices.includes(i) && current.placedIdx !== i;
               return (
                 <button
                   key={i}
                   onClick={() => {
-                    if (slot.state === 'OCCUPIED' && slot.key !== null) {
+                    if (safeStep === maxStep && slot.state === 'OCCUPIED' && slot.key !== null) {
                       setDeletedKeys((prev) => [...prev, slot.key!]);
                     }
                   }}
                   title={
                     slot.state === 'OCCUPIED'
-                      ? `Bấm để xóa ${slot.key} (home=${slot.homeIdx})`
+                      ? `Bấm ở bước cuối để xóa ${slot.key} (home=${slot.homeIdx})`
                       : slot.state
                   }
                   className={`rounded-xl border p-2 text-center transition-all cursor-pointer ${
-                    isFound
+                    isSearchFound || isJustPlaced
                       ? 'bg-emerald-600 text-white border-emerald-500 ring-2 ring-emerald-400'
-                      : isProbed
+                      : isSearchProbed || isJustProbed
                       ? 'bg-amber-100 dark:bg-amber-500/25 border-amber-400'
                       : slot.state === 'OCCUPIED'
                       ? 'bg-indigo-50 dark:bg-indigo-500/15 border-indigo-200 dark:border-indigo-500/40 hover:border-rose-400'
@@ -797,7 +990,13 @@ function HashTableVisualizer() {
                       : '—'}
                   </div>
                   {slot.state === 'OCCUPIED' && slot.homeIdx !== undefined && slot.homeIdx !== i && (
-                    <div className="text-[9px] text-amber-600 dark:text-amber-400 font-mono">
+                    <div
+                      className={`text-[9px] font-mono ${
+                        isJustPlaced || isSearchFound
+                          ? 'text-emerald-100'
+                          : 'text-amber-600 dark:text-amber-400'
+                      }`}
+                    >
                       h={slot.homeIdx}
                     </div>
                   )}
@@ -807,43 +1006,62 @@ function HashTableVisualizer() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-            {sim.buckets.map((list, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-mono"
-              >
-                <span className="font-bold text-indigo-600 dark:text-indigo-400 w-7">[{i}]</span>
-                <div className="flex flex-wrap items-center gap-1">
-                  {list.length === 0 ? (
-                    <span className="text-slate-400">null</span>
-                  ) : (
-                    list.map((v, kIdx) => (
-                      <span
-                        key={kIdx}
-                        className="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-500/20 text-indigo-900 dark:text-indigo-200 font-semibold"
-                      >
-                        {v}
-                      </span>
-                    ))
-                  )}
+            {(current.buckets || []).map((list, i) => {
+              const isJustPlaced = current.placedIdx === i;
+              return (
+                <div
+                  key={i}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-mono transition-all ${
+                    isJustPlaced
+                      ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/30'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'
+                  }`}
+                >
+                  <span className="font-bold text-indigo-600 dark:text-indigo-400 w-7">[{i}]</span>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {list.length === 0 ? (
+                      <span className="text-slate-400">null</span>
+                    ) : (
+                      list.map((v, kIdx) => (
+                        <span
+                          key={kIdx}
+                          className="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-500/20 text-indigo-900 dark:text-indigo-200 font-semibold"
+                        >
+                          {v}
+                        </span>
+                      ))
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* Probe Log */}
+      {/* Probe Log up to current step */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-          Nhật ký băm & dò tìm từng bước (dùng đối chiếu bài làm giấy)
+          Nhật ký băm &amp; dò tìm đến bước hiện tại ({safeStep}/{maxStep})
         </h4>
         <div className="max-h-44 overflow-y-auto space-y-1 font-mono text-xs text-slate-700 dark:text-slate-300">
-          {sim.logs.map((l, idx) => (
-            <div key={idx} className="py-0.5 border-b border-slate-100 dark:border-slate-800/60">
-              {l}
+          {sim.logs.slice(0, safeStep).map((l, idx) => (
+            <div
+              key={idx}
+              onClick={() => {
+                setPlaying(false);
+                setStepIdx(idx + 1);
+              }}
+              className={`py-1 px-2 rounded cursor-pointer border-b border-slate-100 dark:border-slate-800/60 ${
+                idx + 1 === safeStep ? 'bg-indigo-50 dark:bg-indigo-500/15 font-bold text-indigo-900 dark:text-indigo-200' : ''
+              }`}
+            >
+              {idx + 1}. {l}
             </div>
           ))}
+          {safeStep === 0 && (
+            <p className="text-slate-400 font-sans">Bấm &quot;Chạy từ đầu → cuối&quot; để theo dõi từng khóa được băm vào bảng.</p>
+          )}
         </div>
       </div>
     </div>
@@ -851,7 +1069,7 @@ function HashTableVisualizer() {
 }
 
 /* ============================================================
-   3. SORTING VISUALIZER (WITH IU TRACE TABLE)
+   3. SORTING VISUALIZER (WITH AUTO-PLAY & IU TRACE TABLE)
    ============================================================ */
 type SortAlgo = 'selection' | 'insertion' | 'bubble' | 'shell' | 'quick';
 
@@ -969,6 +1187,8 @@ function SortingVisualizer() {
   const [inputText, setInputText] = useState('72, 4, 12, 53, 15, 2, 8, 16, 40, 21, 7, 87, 35');
   const [algo, setAlgo] = useState<SortAlgo>('selection');
   const [stepIdx, setStepIdx] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speedMs, setSpeedMs] = useState(600);
 
   const nums = useMemo(
     () =>
@@ -981,9 +1201,20 @@ function SortingVisualizer() {
   );
 
   const steps = useMemo(() => generateSortSteps(nums, algo), [nums, algo]);
-  const safeStep = Math.min(stepIdx, steps.length - 1);
+  const maxStep = steps.length - 1;
+  const safeStep = Math.min(stepIdx, maxStep);
   const current = steps[safeStep];
   const maxVal = Math.max(...nums, 1);
+
+  useEffect(() => {
+    if (!playing) return;
+    if (safeStep >= maxStep) {
+      setPlaying(false);
+      return;
+    }
+    const t = setTimeout(() => setStepIdx((s) => Math.min(s + 1, maxStep)), speedMs);
+    return () => clearTimeout(t);
+  }, [playing, safeStep, maxStep, speedMs]);
 
   return (
     <div className="space-y-4">
@@ -1003,6 +1234,7 @@ function SortingVisualizer() {
               onClick={() => {
                 setAlgo(id);
                 setStepIdx(0);
+                setPlaying(false);
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
                 algo === id
@@ -1015,42 +1247,48 @@ function SortingVisualizer() {
           ))}
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2">
-          <input
-            value={inputText}
-            onChange={(e) => {
-              setInputText(e.target.value);
-              setStepIdx(0);
-            }}
-            className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-xs"
-          />
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => setStepIdx((s) => Math.max(0, s - 1))}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer"
-            >
-              ← Trước
-            </button>
-            <button
-              onClick={() => setStepIdx((s) => Math.min(steps.length - 1, s + 1))}
-              className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
-            >
-              Bước tiếp →
-            </button>
-            <button
-              onClick={() => setStepIdx(steps.length - 1)}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-            >
-              Cuối ({steps.length - 1})
-            </button>
-          </div>
-        </div>
+        <input
+          value={inputText}
+          onChange={(e) => {
+            setInputText(e.target.value);
+            setStepIdx(0);
+            setPlaying(false);
+          }}
+          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-xs"
+        />
+
+        <PlaybackBar
+          stepIdx={safeStep}
+          maxStep={maxStep}
+          playing={playing}
+          speedMs={speedMs}
+          onReset={() => {
+            setPlaying(false);
+            setStepIdx(0);
+          }}
+          onPrev={() => {
+            setPlaying(false);
+            setStepIdx((s) => Math.max(0, s - 1));
+          }}
+          onTogglePlay={() => {
+            if (!playing && safeStep >= maxStep) setStepIdx(0);
+            setPlaying((p) => !p);
+          }}
+          onNext={() => {
+            setPlaying(false);
+            setStepIdx((s) => Math.min(maxStep, s + 1));
+          }}
+          onEnd={() => {
+            setPlaying(false);
+            setStepIdx(maxStep);
+          }}
+          onSpeedChange={setSpeedMs}
+        />
       </div>
 
-      {/* Bars */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
         <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-4">
-          Bước {safeStep}/{steps.length - 1}: {current.action}
+          Bước {safeStep}/{maxStep}: {current.action}
         </div>
         <div className="flex items-end justify-center gap-2 h-44 pt-4">
           {current.arr.map((v, idx) => {
@@ -1074,7 +1312,6 @@ function SortingVisualizer() {
         </div>
       </div>
 
-      {/* Trace table like IU Midterm Q1 */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 overflow-x-auto">
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
           Bảng Trace từng bước (Giống dạng bảng điền trong đề thi giấy IT013IU)
@@ -1094,9 +1331,14 @@ function SortingVisualizer() {
             {steps.slice(0, safeStep + 1).map((st, sIdx) => (
               <tr
                 key={sIdx}
-                onClick={() => setStepIdx(sIdx)}
+                onClick={() => {
+                  setPlaying(false);
+                  setStepIdx(sIdx);
+                }}
                 className={`cursor-pointer ${
-                  sIdx === safeStep ? 'bg-indigo-50/80 dark:bg-indigo-500/15 font-bold' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                  sIdx === safeStep
+                    ? 'bg-indigo-50/80 dark:bg-indigo-500/15 font-bold'
+                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                 }`}
               >
                 <td className="py-1.5 pr-3 text-left font-sans text-slate-700 dark:text-slate-300 whitespace-nowrap">
@@ -1124,7 +1366,7 @@ function SortingVisualizer() {
 }
 
 /* ============================================================
-   4. GRAPH VISUALIZER (IU 2024 MST + BFS/DFS/TOPO/CYCLES)
+   4. GRAPH VISUALIZER (WITH AUTO-PLAY!)
    ============================================================ */
 interface GNode {
   id: string;
@@ -1212,7 +1454,12 @@ function runGraphAlgo(algo: GraphAlgo): {
     edges.forEach((e) => adj[e.u].push(e.v));
 
     const steps: GraphStep[] = [
-      { activeNodes: [], selectedEdges: [], note: 'Đồ thị DAG ban đầu (6 đỉnh A..F). Chạy DFS để ghi finish time f[u] → Đảo ngược để lấy Topological Sort.', extra: '' },
+      {
+        activeNodes: [],
+        selectedEdges: [],
+        note: 'Đồ thị DAG ban đầu (6 đỉnh A..F). Chạy DFS để ghi finish time f[u] → Đảo ngược để lấy Topological Sort.',
+        extra: '',
+      },
     ];
     let time = 0;
     const d: Record<string, number> = {};
@@ -1345,7 +1592,6 @@ function runGraphAlgo(algo: GraphAlgo): {
     return { nodes, edges, directed: false, steps };
   }
 
-  // BFS from A
   const adj: Record<string, string[]> = {};
   nodes.forEach((n) => (adj[n.id] = []));
   edges.forEach((e) => {
@@ -1394,14 +1640,27 @@ function runGraphAlgo(algo: GraphAlgo): {
 function GraphVisualizer() {
   const [algo, setAlgo] = useState<GraphAlgo>('kruskal');
   const [stepIdx, setStepIdx] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speedMs, setSpeedMs] = useState(600);
 
   const sim = useMemo(() => runGraphAlgo(algo), [algo]);
-  const safeStep = Math.min(stepIdx, sim.steps.length - 1);
+  const maxStep = sim.steps.length - 1;
+  const safeStep = Math.min(stepIdx, maxStep);
   const current = sim.steps[safeStep];
   const nodeMap = useMemo(
     () => Object.fromEntries(sim.nodes.map((n) => [n.id, n])),
     [sim.nodes]
   );
+
+  useEffect(() => {
+    if (!playing) return;
+    if (safeStep >= maxStep) {
+      setPlaying(false);
+      return;
+    }
+    const t = setTimeout(() => setStepIdx((s) => Math.min(s + 1, maxStep)), speedMs);
+    return () => clearTimeout(t);
+  }, [playing, safeStep, maxStep, speedMs]);
 
   return (
     <div className="space-y-4">
@@ -1420,6 +1679,7 @@ function GraphVisualizer() {
               onClick={() => {
                 setAlgo(id);
                 setStepIdx(0);
+                setPlaying(false);
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
                 algo === id
@@ -1432,37 +1692,33 @@ function GraphVisualizer() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => setStepIdx(0)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-            >
-              Reset
-            </button>
-            <button
-              onClick={() => setStepIdx((s) => Math.max(0, s - 1))}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-            >
-              ← Bước trước
-            </button>
-            <button
-              onClick={() => setStepIdx((s) => Math.min(sim.steps.length - 1, s + 1))}
-              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
-            >
-              Bước tiếp →
-            </button>
-            <button
-              onClick={() => setStepIdx(sim.steps.length - 1)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-            >
-              Xem kết quả cuối
-            </button>
-          </div>
-          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-            Bước {safeStep} / {sim.steps.length - 1}
-          </span>
-        </div>
+        <PlaybackBar
+          stepIdx={safeStep}
+          maxStep={maxStep}
+          playing={playing}
+          speedMs={speedMs}
+          onReset={() => {
+            setPlaying(false);
+            setStepIdx(0);
+          }}
+          onPrev={() => {
+            setPlaying(false);
+            setStepIdx((s) => Math.max(0, s - 1));
+          }}
+          onTogglePlay={() => {
+            if (!playing && safeStep >= maxStep) setStepIdx(0);
+            setPlaying((p) => !p);
+          }}
+          onNext={() => {
+            setPlaying(false);
+            setStepIdx((s) => Math.min(maxStep, s + 1));
+          }}
+          onEnd={() => {
+            setPlaying(false);
+            setStepIdx(maxStep);
+          }}
+          onSpeedChange={setSpeedMs}
+        />
       </div>
 
       <div className="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-500/30 px-4 py-3 space-y-1">
@@ -1513,11 +1769,7 @@ function GraphVisualizer() {
                   y1={a.y}
                   x2={b.x}
                   y2={b.y}
-                  className={
-                    selected
-                      ? 'stroke-emerald-500'
-                      : 'stroke-slate-300 dark:stroke-slate-700'
-                  }
+                  className={selected ? 'stroke-emerald-500' : 'stroke-slate-300 dark:stroke-slate-700'}
                   strokeWidth={selected ? 4 : 2}
                   markerEnd={
                     sim.directed ? (selected ? 'url(#arrow-active)' : 'url(#arrow)') : undefined
@@ -1610,7 +1862,7 @@ export function VisualizersView({ initialTab = 'bst' }: VisualizersViewProps) {
           Mô phỏng Trực quan Từng bước (Interactive Visualizers)
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-          Nhập dữ liệu tuỳ ý hoặc bấm Preset đề thi thật IT013IU 2023–2024 để xem thuật toán chạy từng bước và đối chiếu bài vẽ tay.
+          Bấm <strong>Chạy từ đầu → cuối</strong> để xem cấu trúc dữ liệu thay đổi mượt mà theo từng bước (tùy chỉnh tốc độ Chậm/Vừa/Nhanh) hoặc tua tay để đối chiếu bài vẽ giấy.
         </p>
       </div>
 

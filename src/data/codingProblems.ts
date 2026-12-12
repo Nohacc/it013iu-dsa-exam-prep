@@ -1,4 +1,5 @@
 import type { CodingProblem } from '../types/dsa';
+import { EXTRA_THEORY_PROBLEMS, LAB_REDO_PROBLEMS } from './labProblems';
 
 function findLine(code: string, re: RegExp): { line: number; snippet: string } | undefined {
   const lines = code.split('\n');
@@ -8,7 +9,7 @@ function findLine(code: string, re: RegExp): { line: number; snippet: string } |
   return undefined;
 }
 
-export const CODING_PROBLEMS: CodingProblem[] = [
+export const BASE_THEORY_PROBLEMS: CodingProblem[] = [
   /* ===================== 1. BST: sumOddValues (Final 2023 Q4) ===================== */
   {
     id: 'bst-sum-odd',
@@ -1796,4 +1797,16 @@ return root.data + rangeSumBST(root.left, low, high) + rangeSumBST(root.right, l
       },
     ],
   },
+];
+
+export const THEORY_CODING_PROBLEMS: CodingProblem[] = [
+  ...BASE_THEORY_PROBLEMS.map((p) => ({ ...p, category: 'theory' as const })),
+  ...EXTRA_THEORY_PROBLEMS,
+];
+
+export const LAB_CODING_PROBLEMS: CodingProblem[] = LAB_REDO_PROBLEMS;
+
+export const CODING_PROBLEMS: CodingProblem[] = [
+  ...THEORY_CODING_PROBLEMS,
+  ...LAB_CODING_PROBLEMS,
 ];

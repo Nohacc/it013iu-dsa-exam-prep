@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { THEORY_MODULES } from '../data/theoryModules';
+import { CODING_PROBLEMS } from '../data/codingProblems';
 import type { TopicId } from '../types/dsa';
 import { CodeBlock } from './CodeBlock';
 
@@ -21,6 +22,7 @@ interface TheoryViewProps {
   onToggleComplete: (id: string) => void;
   onOpenVisualizer: (tab: 'bst' | 'hash' | 'sorting' | 'graph') => void;
   onOpenPracticeForTopic: (topicId: TopicId) => void;
+  onOpenExam: () => void;
   initialTopicId?: TopicId;
 }
 
@@ -29,6 +31,7 @@ export function TheoryView({
   onToggleComplete,
   onOpenVisualizer,
   onOpenPracticeForTopic,
+  onOpenExam,
   initialTopicId,
 }: TheoryViewProps) {
   const [selectedId, setSelectedId] = useState<TopicId>(initialTopicId || 'week08-bst');
@@ -47,6 +50,9 @@ export function TheoryView({
 
   const active = THEORY_MODULES.find((m) => m.id === selectedId) || THEORY_MODULES[0];
   const isCompleted = completedTheoryIds.includes(active.id);
+  const relatedCodingCount = CODING_PROBLEMS.filter(
+    (p) => (p.category || 'theory') === 'theory' && p.topicId === active.id
+  ).length;
 
   const weightBadgeColor = (w: string) => {
     if (w.includes('Rất cao'))
@@ -180,7 +186,7 @@ export function TheoryView({
           </p>
 
           {/* Action shortcuts */}
-          <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2.5">
+          <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2.5">
             {active.visualizerLink && (
               <button
                 onClick={() => onOpenVisualizer(active.visualizerLink!)}
@@ -191,13 +197,23 @@ export function TheoryView({
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
-            <button
-              onClick={() => onOpenPracticeForTopic(active.id)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
-            >
-              <Code2 className="w-4 h-4 text-indigo-500" />
-              <span>Luyện bài tập code liên quan</span>
-            </button>
+            {relatedCodingCount > 0 ? (
+              <button
+                onClick={() => onOpenPracticeForTopic(active.id)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
+              >
+                <Code2 className="w-4 h-4 text-indigo-500" />
+                <span>Luyện {relatedCodingCount} bài code chương này</span>
+              </button>
+            ) : (
+              <button
+                onClick={onOpenExam}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
+              >
+                <GraduationCap className="w-4 h-4 text-indigo-500" />
+                <span>Chương thuần lý thuyết — Làm Quiz kiểm tra Big-O</span>
+              </button>
+            )}
           </div>
         </div>
 

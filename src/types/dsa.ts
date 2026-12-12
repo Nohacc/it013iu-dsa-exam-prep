@@ -91,6 +91,8 @@ export interface LogicDiagnosticRule {
 
 export interface CodingProblem {
   id: string;
+  category?: 'theory' | 'lab';
+  labLabel?: string;
   title: string;
   englishTitle: string;
   topicId: TopicId;
